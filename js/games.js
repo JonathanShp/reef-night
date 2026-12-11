@@ -36,7 +36,14 @@ export const GAMES = [
   { id: 'isle', name: 'Isle Builders', short: "Trade, build, first to 10 wins.", desc: 'Collect resources, trade, build piers and towns. First to 10 wins.', min: 2, max: 4, icon: 'globe', color: 'coral', href: 'play/board/isle', board: true, tags: 'board trade build dice' },
   { id: 'over', name: 'Overboard!', short: "Roll a 6, knock friends overboard.", desc: 'Roll a 6 to get out, knock friends overboard, ride the waterslides home.', min: 2, max: 4, icon: 'flag', color: 'teal', href: 'play/board/over', board: true, tags: 'board race dice pawns' },
   { id: 'mayday', name: 'Rip Current', short: "Match suits or numbers. Empty your hand.", desc: 'Match suits or numbers, slam +4s, and call it on your last card.', min: 2, max: 6, icon: 'cards', color: 'purple', href: 'play/board/mayday', board: true, tags: 'cards card game match' },
+  // 18+ only: hidden everywhere while 18+ mode is off.
+  { id: 'dirtyminds', adult: true, name: 'Dirty Minds', short: "Sounds dirty. The answer never is.", desc: 'Clues that sound filthy but have an innocent answer. First to guess it wins.', min: 2, max: 99, icon: 'bulb', color: 'purple', href: 'play/party/dirtyminds', tags: '18+ adult riddle guess clue' },
+  { id: 'dmg', adult: true, name: 'Date, Marry, Ghost', short: "Three names. Pick one of each.", desc: 'Three names, one each: date, marry, ghost. Defend your picks.', min: 2, max: 99, icon: 'heart', color: 'pink', href: 'play/party/dmg', tags: '18+ adult choose debate dating' },
+  { id: 'spin', adult: true, name: 'Spin the Bottle', short: "Two names, one flirty challenge.", desc: 'The phone picks two players and a flirty challenge. Either can pass.', min: 3, max: 99, icon: 'sparkle', color: 'coral', href: 'play/party/spin', tags: '18+ adult flirt kiss dare' },
+  { id: 'hottakes', adult: true, name: 'Hot Takes After Dark', short: "Agree or disagree. Minority explains.", desc: 'Spicy opinions. Everyone votes at once, the smaller side explains.', min: 3, max: 99, icon: 'target', color: 'black', href: 'play/party/hottakes', tags: '18+ adult opinions vote debate' },
 ].map((g) => ({ modes: ['pass'], pack: 'free', ...g }));
+// The games the user can see right now: 18+ games only while 18+ mode is on.
+export const shown = () => GAMES.filter((g) => !g.adult || S.adult === true);
 
 export const game = (id) => GAMES.find((g) => g.id === id);
 // Short form for the tile pill: '4+ · teams', '3–12'.
@@ -50,4 +57,4 @@ export function played(id) { S.recent = [id, ...S.recent.filter((x) => x !== id)
 export const isFav = (id) => S.favs.includes(id);
 export function toggleFav(id) { S.favs = isFav(id) ? S.favs.filter((x) => x !== id) : [...S.favs, id]; save(); return isFav(id); }
 // Random game that fits the active group's size (any game if no group is set). null when no game fits.
-export function randomGame(n) { const pool = GAMES.filter((g) => fits(g, n)); return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null; }
+export function randomGame(n) { const pool = shown().filter((g) => fits(g, n)); return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null; }

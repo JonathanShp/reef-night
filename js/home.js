@@ -1,6 +1,6 @@
 // Home screen ("Crew" layout): the group's names are the top of the screen, then the games that fit them.
 import { h, icon, S, route, go, sheet, activeGroup, haptic, sfx, toast } from './core.js';
-import { GAMES, game, players, playersLabel, fits, isFav, toggleFav, randomGame } from './games.js';
+import { shown, game, players, playersLabel, fits, isFav, toggleFav, randomGame } from './games.js';
 import { APP } from './brand.js';
 import { groupsSheet } from './app.js';
 
@@ -16,7 +16,7 @@ const tile = (g, other) => h('div', { class: 't c-' + g.color },
   h('a', { class: 'tl', href: '#/' + g.href }, h('b', null, g.name), h('span', { class: 'gd' }, g.short), h('span', { class: 'gp' }, other ? playersLabel(g) : players(g))),
   star(g));
 const mini = (g) => h('a', { class: 'mt', href: '#/' + g.href }, h('div', { class: 'gi c-' + g.color }, icon(g.icon)), h('b', null, g.name));
-const shelf = (ids) => h('div', { class: 'shelf', 'data-noswipe': '' }, ids.map(game).filter(Boolean).map(mini));
+const shelf = (ids) => h('div', { class: 'shelf', 'data-noswipe': '' }, ids.map(game).filter((g) => g && (!g.adult || S.adult === true)).map(mini));
 const randomBtn = (cls = 'btn primary') => h('button', { class: cls, onclick: () => spin() }, icon('shuffle'), n() ? 'Random for ' + n() : 'Random game');
 // Only picks a game that fits the group; with too few (or too many) players there is nothing to pick.
 function spin() {
@@ -33,10 +33,12 @@ function home() {
     h('div', { class: 'flex', style: { gap: 8, marginTop: 14 } },
       h('button', { class: 'btn sm', 'aria-label': g ? 'Edit group ' + g.name : null, onclick: () => groupsSheet() }, icon(g ? 'edit' : 'plus'), g ? g.name : 'Add names'),
       randomBtn('btn sm accent')));
-  const fit = GAMES.filter((x) => fits(x, k)), rest = GAMES.filter((x) => !fits(x, k));
+  const all = shown(), grown = all.filter((x) => x.adult), fit = all.filter((x) => !x.adult && fits(x, k)), rest = all.filter((x) => !x.adult && !fits(x, k));
+  const rec = S.recent.filter((id) => all.some((g) => g.id === id));
   const favFirst = (a) => [...a.filter((x) => isFav(x.id)), ...a.filter((x) => !isFav(x.id))];
   return h('div', { class: 'fade-in' }, top(), crew,
-    S.recent.length ? [h('div', { class: 'sec' }, h('span', null, 'Play again')), shelf(S.recent.slice(0, 6))] : null,
+    rec.length ? [h('div', { class: 'sec' }, h('span', null, 'Play again')), shelf(rec.slice(0, 6))] : null,
+    grown.length ? [h('div', { class: 'sec' }, h('span', null, '18+ games')), h('div', { class: 'bento even' }, favFirst(grown).map((x) => tile(x, k && !fits(x, k))))] : null,
     h('div', { class: 'sec' }, h('span', null, k ? fit.length + ' games for ' + k + ' players' : 'All games')),
     fit.length ? h('div', { class: 'bento even' }, favFirst(fit).map((x) => tile(x))) : null,
     rest.length ? [h('div', { class: 'sec' }, h('span', null, 'Not for ' + k + ' players')), h('div', { class: 'bento even dimmed' }, rest.map((x) => tile(x, true)))] : null,
@@ -54,7 +56,7 @@ export function openSearch() {
     const parts = inp.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const nums = parts.filter((w) => /^\d+$/.test(w)).map(Number);
     const words = parts.filter((w) => !/^\d+$/.test(w) && !/^(players?|people|persons?)$/.test(w));
-    const items = GAMES.filter((g) => {
+    const items = shown().filter((g) => {
       const text = (g.name + ' ' + g.desc + ' ' + g.tags + (g.teams ? ' teams' : '') + (g.board ? ' board' : '')).toLowerCase();
       return nums.every((k) => fits(g, k)) && words.every((w) => text.includes(w));
     });

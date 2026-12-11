@@ -5,10 +5,13 @@ import * as RAW_TALK from './data-talk.js';
 import * as RAW_FACTS from './data-facts.js';
 import * as RAW_P2 from './data-party2.js';
 import { PUF } from './data-puffer.js';
-const depth = () => S.party.depth || 'light';
+export const depth = () => S.party.depth || 'light';
 // Light = the regular list; Closer/Deep = their own sets
 const byDepth = (key, light) => depth() === 'light' ? light : DEEP.DEPTH[key][depth()];
-const depthCard = (redraw) => { const note = h('p', { class: 'small muted', style: { margin: '8px 4px 0' } }, DEPTH_NOTE[depth()]); return h('div', { class: 'card', style: { padding: 14 } }, seg(DEPTHS, depth(), (v) => { S.party.depth = v; save(); note.textContent = DEPTH_NOTE[v]; redraw?.(); }, 'Depth'), note); };
+// With 18+ on, each level gets its own 18+ intensity, so the note says what to expect.
+const ADULT_NOTE = { light: '18+ on: flirty and cheeky, mixed with the regular fun.', closer: '18+ on: dirty party questions mixed with good stories. Anyone can pass.', deep: '18+ on: intimate and honest, still warm and fun. Anyone can pass.' };
+const levelNote = (v) => (S.adult === true ? ADULT_NOTE : DEPTH_NOTE)[v];
+export const depthCard = (redraw) => { const note = h('p', { class: 'small muted', style: { margin: '8px 4px 0' } }, levelNote(depth())); return h('div', { class: 'card', style: { padding: 14 } }, seg(DEPTHS, depth(), (v) => { S.party.depth = v; save(); note.textContent = levelNote(v); redraw?.(); }, 'Depth'), note); };
 
 // Items starting with "!" are 18+ and only show when the 18+ switch in Settings is on.
 export const adult = () => S.adult === true;
@@ -26,7 +29,7 @@ const { DEPTHS, DEPTH_NOTE } = RAW_TALK;
 import { GAMES as REG, playersLabel, played } from './games.js';
 
 // ---------- shared helpers ----------
-function playersSetup(body, { min = 3, title = 'Who\'s playing?', onStart, startLabel = 'Start' }) {
+export function playersSetup(body, { min = 3, title = 'Who\'s playing?', onStart, startLabel = 'Start' }) {
   const P = S.party.players; live = false;
   const inp = nameInput('Add name'); inp.id = 'pl-add';
   const add = () => { const n = inp.value.trim(); if (n && !P.includes(n)) { P.push(n); if (!activeGroup()) newGroup('My group', P); save(); } inp.value = ''; draw(); setTimeout(() => body.querySelector('input')?.focus(), 0); };
@@ -55,7 +58,7 @@ export const gcVars = (color) => { const ink = inkOn(color); return { '--gc': co
 // true once a game has started and leaving would lose names or scores; the Back button then asks first.
 let live = false;
 export const leaveGuard = async () => !live || (await confirmSheet('Leave the game?', 'Scores and names for this game are lost.', 'Leave'));
-const gpage = (id, body, extra) => {
+export const gpage = (id, body, extra) => {
   const g = REG.find((x) => x.id === id); const color = GCOL[g.color] || '#14130F';
   const help = () => howTo(id, { color, title: g.name, rules: RULES[id] });
   played(id); live = false;
@@ -65,7 +68,7 @@ const gpage = (id, body, extra) => {
     extra || null, h('div', { class: 'gbody', style: gcVars(color) }, body));
 };
 const teamsUI = (teams) => h('div', { class: 'row2' }, teams.map((t, i) => h('div', { class: 'card center', style: { padding: 14 } }, h('div', { class: 'small dim' }, t.name), h('div', { class: 'big-num', style: { fontSize: '40px' } }, t.score))));
-const RULES = {
+export const RULES = {
   imposter: 'Everyone secretly sees the same word except the Imposter, who only sees the category.\n\nGo around: each person says ONE word or short clue related to the secret word. Not too obvious (the Imposter will guess it), not too vague (you\'ll look suspicious).\n\nAfter 2–3 rounds, vote. If you catch the Imposter, they get one chance to guess the word to steal the win.',
   forehead: 'Hold the phone on your forehead, screen facing out. Friends give clues or act it out.\n\nTilt DOWN (or tap right side) = got it. Tilt UP (or tap left side) = pass.\n\n60 seconds. Pass the phone and beat the high score.',
   wave: 'Two teams. The Psychic sees where the hidden target is between two extremes (like Cold ↔ Hot), then gives ONE clue (e.g. "Soup").\n\nTheir team drags the needle to where they think it is. Bullseye = 4, close = 3, near = 2. Then the other team guesses left or right of the needle for 1 point.\n\nFirst to 10 wins.',

@@ -1,6 +1,7 @@
 import { sfx, say, enVoices } from './core.js';
 import { h, icon, S, save, wipe, route, render, page, row, group, sec, sheet, toast, go, confirmSheet, activeGroup, useGroup, newGroup, deleteGroup, switchRow, nameInput, nameChip } from './core.js';
 import './play.js';
+import './adult.js';
 import './legal.js';
 import './boardgames.js';
 import './home.js';
@@ -57,7 +58,7 @@ route(/^settings$/, () => page({ title: 'Settings', back: 'home' },
   sec('Content'),
   h('div', { class: 'card stack' },
     switchRow('18+ mode', S.adult === true, async (v) => {
-      if (v && !(await confirmSheet('Turn on 18+?', 'Adds spicier prompts about dating, drinking and nights out to every game. Only turn this on when everyone playing is 18 or older. If you drink, drink responsibly and only if you are of legal drinking age. Nothing in the app asks you to drink.', 'Turn on', false))) return false;
+      if (v && !(await confirmSheet('Turn on 18+?', 'Adds flirty and dirty prompts to every game, a spicier side to Light, Closer and Deep, and four 18+ games. Only turn this on when everyone playing is 18 or older. If you drink, drink responsibly and only if you are of legal drinking age. Nothing in the app asks you to drink.', 'Turn on', false))) return false;
       S.adult = v; save(); toast(v ? '18+ mode on' : '18+ mode off');
     }),
     h('p', { class: 'small muted', style: { margin: 0 } }, 'Off by default. When off, every game uses prompts that work for any group, family included.')),
