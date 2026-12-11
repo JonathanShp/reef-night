@@ -657,3 +657,12 @@ svg.i { width: 22px; height: 22px; fill: currentColor; stroke: none; flex: none;
   .mf-night .mf-dark { min-height: calc(100dvh - 100px); }
 }
 @media (orientation: landscape) and (max-height: 520px) { .grid5 button { aspect-ratio: auto; height: 44px; } }
+
+/* Computer view: the app inside a phone frame (see index.html). */
+body.desk { min-height: 100vh; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: #0A5A75; overflow: hidden; }
+.desk .phone { --s: 1; width: 414px; height: 868px; flex: none; margin: calc((var(--s) - 1) * 434px) 0; transform: scale(var(--s)); border-radius: 56px; background: #14130F; padding: 12px; box-sizing: border-box; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.desk .phone iframe { display: block; width: 390px; height: 844px; border: 0; border-radius: 44px; background: #0A7596; }
+.desk-note { margin: 0; max-width: 414px; padding: 0 16px; text-align: center; font: 500 15px/1.45 'Inter Tight', system-ui, sans-serif; color: #fff; }
+.desk-note a { color: #fff; font-weight: 700; text-underline-offset: 3px; }
+html.framed, html.framed * { scrollbar-width: none; }
+html.framed ::-webkit-scrollbar { display: none; }
