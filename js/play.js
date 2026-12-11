@@ -9,7 +9,7 @@ export const depth = () => S.party.depth || 'light';
 // Light = the regular list; Closer/Deep = their own sets
 const byDepth = (key, light) => depth() === 'light' ? light : DEEP.DEPTH[key][depth()];
 // With 18+ on, each level gets its own 18+ intensity, so the note says what to expect.
-const ADULT_NOTE = { light: '18+ on: flirty and cheeky, mixed with the regular fun.', closer: '18+ on: dirty party questions mixed with good stories. Anyone can pass.', deep: '18+ on: intimate and honest, still warm and fun. Anyone can pass.' };
+const ADULT_NOTE = { light: '18+: crushes, dating apps, the ick. Mixed in with the regular cards.', closer: '18+: hookups, body counts, bad decisions. Anyone can pass.', deep: '18+: the honest late-night stuff. Anyone can pass.' };
 const levelNote = (v) => (S.adult === true ? ADULT_NOTE : DEPTH_NOTE)[v];
 export const depthCard = (redraw) => { const note = h('p', { class: 'small muted', style: { margin: '8px 4px 0' } }, levelNote(depth())); return h('div', { class: 'card', style: { padding: 14 } }, seg(DEPTHS, depth(), (v) => { S.party.depth = v; save(); note.textContent = levelNote(v); redraw?.(); }, 'Depth'), note); };
 

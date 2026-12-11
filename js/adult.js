@@ -11,10 +11,10 @@ const decks = (src) => { const d = {}; return () => { const k = depth(); if (!d[
 const big = (t) => h('div', { class: 'w', style: { fontSize: 'clamp(22px,6vw,34px)' } }, t);
 
 Object.assign(RULES, {
-  dirtyminds: 'Read the clue out loud. It sounds dirty, but the answer is always innocent.\n\nEveryone shouts guesses. The first person to say the clean answer wins the card.\n\nTap to show the answer, tap again for the next clue.',
-  dmg: 'The phone shows three names. Say out loud who you would date, who you would marry and who you would ghost, and why.\n\nNo skipping a name, all three get a pick. Then the next person gets a new three.',
-  spin: 'Tap Spin. The phone picks two players and something for them to do together.\n\nEither player can pass, no reason needed. Only do what you are both up for. Tap Spin again for the next pair.',
-  hottakes: 'Read the hot take out loud. On three, everyone gives a thumbs up (agree) or thumbs down (disagree) at the same time.\n\nThe smaller side has to explain themselves. Then tap for the next one.',
+  dirtyminds: 'Read the clue out loud. It sounds dirty. The answer never is.\n\nEveryone shouts guesses. First to say the clean answer wins the card.\n\nTap to see the answer, tap again for the next one.',
+  dmg: 'Three names. You date one, marry one, ghost one. Out loud, and you have to defend it.\n\nNo skipping. Then the next person gets a new three.',
+  spin: 'Tap Spin. The phone picks two people and what they have to do.\n\nEither of you can pass, no questions asked. Only do what you are both down for.',
+  hottakes: 'Read the take out loud. On three, everyone goes thumbs up or thumbs down.\n\nWhoever is outnumbered has to explain themselves.',
 });
 
 // ---------- Dirty Minds ----------
@@ -59,7 +59,7 @@ route(/^play\/party\/spin$/, guard(() => {
 route(/^play\/party\/hottakes$/, guard(() => {
   const body = h('div'); const next = decks(A.HOT_TAKES);
   const draw = () => { haptic(8); body.replaceChildren(h('div', { class: 'stack fade-in' },
-    h('button', { class: 'reveal', onclick: draw }, h('div', { class: 'k' }, 'Hot take'), big(next()), h('div', { class: 'sub' }, 'Thumbs up or down on three. The smaller side explains.'), h('div', { class: 'sub' }, 'Tap for the next one')))); };
+    h('button', { class: 'reveal', onclick: draw }, h('div', { class: 'k' }, 'Hot take'), big(next()), h('div', { class: 'sub' }, 'Thumbs up or down on three. Outnumbered side explains.'), h('div', { class: 'sub' }, 'Tap for the next one')))); };
   draw();
   return gpage('hottakes', body, depthCard(draw));
 }));
