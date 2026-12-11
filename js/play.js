@@ -1,4 +1,4 @@
-import { h, icon, inkOn, S, save, route, page, row, group, ftile, sec, seg, sheet, toast, go, pick, shuffle, rand, fmtTime, haptic, beep, keepAwake, onLeave, confirmSheet, $ , sfx, say, stopSay, activeGroup, newGroup, nameInput, nameChip, timeUp } from './core.js';
+import { h, icon, inkOn, S, save, fresh, freshPick, seen, route, page, row, group, ftile, sec, seg, sheet, toast, go, pick, shuffle, rand, fmtTime, haptic, beep, keepAwake, onLeave, confirmSheet, $ , sfx, say, stopSay, activeGroup, newGroup, nameInput, nameChip, timeUp } from './core.js';
 import * as RAW_D from './data-party.js';
 import { howTo, firstTime } from './howto.js';
 import * as RAW_TALK from './data-talk.js';
@@ -97,7 +97,7 @@ route(/^play\/party\/imposter$/, () => {
   const body = h('div'); let cat = 'Random', imps = 1, cd = null;
   const start = (P) => {
     cd?.stop(); cd = null;
-    const c = cat === 'Random' ? pick(Object.keys(D.IMPOSTER)) : cat; const word = pick(D.IMPOSTER[c]);
+    const c = cat === 'Random' ? pick(Object.keys(D.IMPOSTER)) : cat; const word = freshPick('imposter.' + c, D.IMPOSTER[c]);
     const order = shuffle(P), impSet = new Set(shuffle(P).slice(0, Math.min(imps, P.length - 2)));
     let i = 0;
     const nextP = () => { if (i >= P.length) return discuss(); const p = P[i++]; passReveal(body, p, impSet.has(p) ? h('div', null, h('div', { class: 'w' }, 'You\'re the Imposter'), h('p', null, 'Category: ' + c + '. Blend in.')) : h('div', null, h('div', { class: 'w' }, word), h('p', { class: 'sub' }, c)), nextP); };
@@ -124,7 +124,7 @@ route(/^play\/party\/forehead$/, () => {
     // iOS 13+ only fires deviceorientation after this is asked inside the tap; tapping the screen halves still works if it is refused.
     try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch { }
     try { await document.documentElement.requestFullscreen?.(); await screen.orientation?.lock?.('landscape'); } catch { }
-    const words = shuffle(filt(D.HEADSUP[dname])); let i = 0; const got = [], passed = [];
+    const words = fresh('forehead.' + dname, filt(D.HEADSUP[dname])); let i = 0; const got = [], passed = [];
     const ov = h('div', { class: 'fullgame' }); const inner = h('div', { class: 'fgin' }); let done = false, timer = null, cd = 0;
     const xb = h('button', { class: 'fgx', 'aria-label': 'Stop game', onclick: (e) => { e.stopPropagation(); end(); } }, icon('x'));
     ov.append(inner, xb); document.body.append(ov);
@@ -134,7 +134,7 @@ route(/^play\/party\/forehead$/, () => {
     onLeave(() => ov.isConnected && end());
     let base = null, armed = true, locked = false;
     const show = () => { ov.className = 'fullgame'; inner.replaceChildren(h('div', { class: 'fgclock' }, clockEl), h('div', { class: 'w' }, words[i % words.length]), h('button', { class: 'fghalf l', onclick: () => mark(false), 'aria-label': 'Pass' }, h('span', null, 'Pass')), h('button', { class: 'fghalf r', onclick: () => mark(true), 'aria-label': 'Correct' }, h('span', null, 'Correct'))); };
-    const mark = (ok) => { if (locked) return; locked = true; haptic(ok ? 30 : [20, 30, 20]); (ok ? got : passed).push(words[i % words.length]); i++; ov.className = 'fullgame ' + (ok ? 'ok' : 'pass'); inner.replaceChildren(h('div', { class: 'w' }, ok ? 'Correct!' : 'Pass')); beep(ok ? 990 : 330, .15); setTimeout(() => { locked = false; show(); }, 700); };
+    const mark = (ok) => { if (locked) return; locked = true; haptic(ok ? 30 : [20, 30, 20]); (ok ? got : passed).push(words[i % words.length]); seen('forehead.' + dname, words[i % words.length]); i++; ov.className = 'fullgame ' + (ok ? 'ok' : 'pass'); inner.replaceChildren(h('div', { class: 'w' }, ok ? 'Correct!' : 'Pass')); beep(ok ? 990 : 330, .15); setTimeout(() => { locked = false; show(); }, 700); };
     const ori = (e) => { const v = Math.abs(screen.orientation?.angle || 0) === 90 ? e.gamma : e.beta; if (v == null) return; if (base == null) { base = v; return; } const d = v - base; if (armed && Math.abs(d) > 40) { armed = false; mark(d < 0 === (screen.orientation?.angle === 90)); } else if (Math.abs(d) < 15) armed = true; };
     const clockEl = h('span');
     const count = () => { if (done) return; portraitQ.removeEventListener?.('change', onTurn); let n = 3; inner.replaceChildren(h('div', { class: 'fgnote' }, 'Put it on your forehead'), h('div', { class: 'w' }, n));
@@ -149,7 +149,7 @@ route(/^play\/party\/forehead$/, () => {
 
 // ---------- 3. On the Wave ----------
 route(/^play\/party\/wave$/, () => {
-  const body = h('div'); const T = [{ name: 'Coral', score: 0 }, { name: 'Blue', score: 0 }]; let turn = 0; const deck = shuffle(filt(D.SPECTRA));
+  const body = h('div'); const T = [{ name: 'Coral', score: 0 }, { name: 'Blue', score: 0 }]; let turn = 0; let deck = fresh('wave', filt(D.SPECTRA));
   const dial = (target, needle, showTarget, onMove) => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 200 112');
     const pol = (a, r) => [100 + r * Math.cos(Math.PI - a * Math.PI / 180), 104 - r * Math.sin(Math.PI - a * Math.PI / 180)];
@@ -159,7 +159,7 @@ route(/^play\/party\/wave$/, () => {
     draw(); return h('div', { class: 'dial' }, svg);
   };
   const round = () => {
-    const [l, r] = deck.pop() || pick(D.SPECTRA); const target = 14 + Math.random() * 152; const team = T[turn % 2];
+    if (!deck.length) deck = fresh('wave', filt(D.SPECTRA)); const [l, r] = deck.pop(); const target = 14 + Math.random() * 152; const team = T[turn % 2];
     const ends = h('div', { class: 'flex', style: { justifyContent: 'space-between', fontWeight: 700 } }, h('span', null, '← ' + l), h('span', null, r + ' →'));
     body.replaceChildren(h('div', { class: 'stack fade-in' }, teamsUI(T), h('div', { class: 'reveal light', style: { minHeight: 'auto' } }, h('div', { class: 'k' }, team.name + ' team'), h('div', null, 'Pick a Psychic. Only they look at the next screen.')), h('button', { class: 'btn primary block', onclick: psychic }, 'I\'m the Psychic')));
     function psychic() { body.replaceChildren(h('div', { class: 'stack fade-in' }, ends, dial(target, null, true), h('p', { class: 'center muted' }, 'Think of ONE clue that sits right on the red spot. Say it out loud, then hide.'), h('button', { class: 'btn primary block', onclick: guess }, 'Hide target'))); }
@@ -173,11 +173,11 @@ route(/^play\/party\/wave$/, () => {
 
 // ---------- 4. Clam Up ----------
 route(/^play\/party\/taboo$/, () => {
-  const body = h('div'); const T = [{ name: 'Team A', score: 0 }, { name: 'Team B', score: 0 }]; let turn = 0; let deck = shuffle(D.TABOO);
+  const body = h('div'); const T = [{ name: 'Team A', score: 0 }, { name: 'Team B', score: 0 }]; let turn = 0; let deck = fresh('taboo', D.TABOO);
   const ready = () => body.replaceChildren(h('div', { class: 'stack fade-in' }, teamsUI(T), h('div', { class: 'reveal light', style: { minHeight: 'auto' } }, h('div', { class: 'k' }, 'Up next'), h('div', { class: 'w' }, T[turn % 2].name), h('div', { class: 'muted' }, 'One describer · 60 seconds')), h('button', { class: 'btn accent block', onclick: go1 }, 'Start round')));
   const go1 = () => {
     live = true; const team = T[turn % 2]; let card; const clock = h('span', { class: 'num' }); const cardEl = h('div');
-    const nextCard = () => { if (!deck.length) deck = shuffle(D.TABOO); card = deck.pop(); cardEl.replaceChildren(h('div', { class: 'reveal dark', style: { minHeight: '40dvh' } }, h('div', { class: 'w' }, card[0]), h('div', { 'aria-label': 'Forbidden words', style: { borderTop: '1px solid rgba(255,255,255,.2)', paddingTop: 12, marginTop: 6, color: '#FFB4A6', fontWeight: 600, lineHeight: 1.7 } }, card.slice(1).map((w) => h('div', null, w))))); };
+    const nextCard = () => { if (!deck.length) deck = fresh('taboo', D.TABOO); card = deck.pop(); cardEl.replaceChildren(h('div', { class: 'reveal dark', style: { minHeight: '40dvh' } }, h('div', { class: 'w' }, card[0]), h('div', { 'aria-label': 'Forbidden words', style: { borderTop: '1px solid rgba(255,255,255,.2)', paddingTop: 12, marginTop: 6, color: '#FFB4A6', fontWeight: 600, lineHeight: 1.7 } }, card.slice(1).map((w) => h('div', null, w))))); };
     const sc = h('b', null, '0'); let pts = 0;
     const act = (d, msg) => { pts += d; team.score += d; sc.textContent = pts; haptic(d > 0 ? 20 : [20, 30, 20]); if (d < 0) beep(220, .25); nextCard(); };
     nextCard();
@@ -217,7 +217,7 @@ const KMARK = { red: 'C', blue: 'B', neu: '–', bomb: 'X' }, KNAME = { red: 'co
 route(/^play\/party\/spymaster$/, () => {
   const body = h('div');
   const newGame = () => {
-    const words = shuffle(D.SPY_WORDS).slice(0, 25); const key = shuffle([...Array(9).fill('red'), ...Array(8).fill('blue'), ...Array(7).fill('neu'), 'bomb']);
+    const sw = fresh('spymaster', D.SPY_WORDS), words = []; while (words.length < 25) words.push(sw.length ? sw.pop() : pick(D.SPY_WORDS.filter((w) => !words.includes(w)))); const key = shuffle([...Array(9).fill('red'), ...Array(8).fill('blue'), ...Array(7).fill('neu'), 'bomb']);
     const shown = Array(25).fill(false); let spy = false, turn = 'red', over = null;
     const left = (c) => key.filter((k, i) => k === c && !shown[i]).length;
     const draw = () => body.replaceChildren(h('div', { class: 'stack' },
@@ -249,7 +249,7 @@ function drawPad() {
 }
 route(/^play\/party\/draw$/, () => {
   const body = h('div');
-  const start = (P) => { const chain = [{ t: 'text', v: pick(D.DRAW_PROMPTS), by: 'Prompt' }]; let i = 0;
+  const start = (P) => { const chain = [{ t: 'text', v: freshPick('draw', D.DRAW_PROMPTS), by: 'Prompt' }]; let i = 0;
     const step = () => { if (i >= P.length) return show(); const p = P[i]; const prev = chain[chain.length - 1]; const drawTurn = prev.t === 'text';
       body.replaceChildren(h('div', { class: 'stack fade-in' }, h('button', { class: 'reveal light', onclick: go1 }, h('div', { class: 'k' }, 'Pass to'), h('div', { class: 'w' }, p), h('div', { class: 'muted' }, drawTurn ? 'You\'ll draw' : 'You\'ll guess the drawing'))));
       function go1() { if (drawTurn) { const pad = drawPad(); body.replaceChildren(h('div', { class: 'stack fade-in' }, h('div', { class: 'card center' }, h('div', { class: 'small dim' }, 'Draw this'), h('div', { class: 'serif', style: { fontSize: '24px' } }, prev.v)), pad.el, h('button', { class: 'btn primary block', onclick: () => { chain.push({ t: 'img', v: pad.url(), by: p }); i++; step(); } }, 'Done drawing'))); }
@@ -264,7 +264,7 @@ route(/^play\/party\/draw$/, () => {
 // ---------- 8. Bluff ----------
 route(/^play\/party\/bluff$/, () => {
   const body = h('div'); const score = {}; let used = [];
-  const start = (P) => { P.forEach((p) => score[p] ??= 0); const pool = D.BLUFF.filter((b) => !used.includes(b[0])); const [word, real] = pick(pool.length ? pool : D.BLUFF); used.push(word); const fakes = {}; let i = 0;
+  const start = (P) => { P.forEach((p) => score[p] ??= 0); const pool = D.BLUFF.filter((b) => !used.includes(b[0])); const [word, real] = freshPick('bluff', pool.length ? pool : D.BLUFF); used.push(word); const fakes = {}; let i = 0;
     const ask = () => { if (i >= P.length) return reading(); const p = P[i]; passReveal(body, p, h('div', { class: 'stack', style: { width: '100%' } }, h('div', { class: 'w' }, word), (() => { const ta = h('textarea', { placeholder: 'Write a believable fake definition', 'aria-label': 'Your fake definition', style: { minHeight: '90px', color: 'var(--ink)' } }); ta.id = 'fk'; return ta; })(), h('p', { class: 'sub', style: { margin: 0 } }, 'Tip: sound like a dictionary.')), () => { const v = $('#fk')?.value.trim(); if (!v) return toast('Write something'); fakes[p] = v; i++; ask(); }, { kicker: 'Fake definition for' }); };
     const reading = () => { const opts = shuffle([...Object.entries(fakes).map(([p, v]) => ({ p, v })), { p: null, v: real }]);
       body.replaceChildren(h('div', { class: 'stack fade-in' }, h('div', { class: 'card' }, h('div', { class: 'small dim' }, 'Read these aloud'), h('div', { class: 'serif', style: { fontSize: '28px' } }, word), h('ol', { style: { paddingLeft: 20, margin: '8px 0 0' } }, opts.map((o) => h('li', { style: { marginBottom: 8 } }, o.v)))), h('button', { class: 'btn primary block', onclick: () => vote(opts) }, 'Everyone vote secretly'))); };
@@ -281,10 +281,10 @@ route(/^play\/party\/bluff$/, () => {
 
 // ---------- 9. School of Fish ----------
 route(/^play\/party\/herd$/, () => {
-  const body = h('div'); const score = {}; const qs = shuffle(D.HERD);
+  const body = h('div'); const score = {}; let qs = fresh('herd', D.HERD);
   // Unicode-aware: keeps letters, digits, emoji and other symbols; drops accents, punctuation and spacing differences.
   const norm = (s) => { const t = String(s).normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase().replace(/[\p{P}\p{Z}\s]+/gu, ' ').trim().replace(/^(the|a|an) /, '').replace(/([a-z]{2})s$/, '$1').replace(/ /g, ''); return t; };
-  const start = (P) => { P.forEach((p) => score[p] ??= 0); const q = qs.pop() || pick(D.HERD); const ans = {}; let i = 0;
+  const start = (P) => { P.forEach((p) => score[p] ??= 0); if (!qs.length) qs = fresh('herd', D.HERD); const q = qs.pop(); const ans = {}; let i = 0;
     const ask = () => { if (i >= P.length) return reveal(); const p = P[i]; passReveal(body, p, h('div', { class: 'stack', style: { width: '100%' } }, h('div', { class: 'w', style: { fontSize: '28px' } }, q), (() => { const x = h('input', { id: 'hm', placeholder: 'Your answer', 'aria-label': 'Your answer', style: { color: 'var(--ink)' } }); return x; })()), () => { const v = $('#hm')?.value.trim(); if (!v || !norm(v)) return toast('Answer first'); ans[p] = v; i++; ask(); }, { kicker: 'Answer secretly' }); };
     const reveal = () => { const groups = {}; Object.entries(ans).forEach(([p, a]) => (groups[norm(a)] ||= { label: a, ps: [] }).ps.push(p)); const sorted = Object.values(groups).sort((a, b) => b.ps.length - a.ps.length); const top = sorted[0].ps.length; const tie = sorted.filter((g) => g.ps.length === top).length > 1;
       if (!tie && top > 1) sorted[0].ps.forEach((p) => score[p]++);
@@ -397,7 +397,7 @@ route(/^play\/party\/mafia$/, () => {
 // ---------- 11. Categories ----------
 route(/^play\/party\/cats$/, () => {
   const body = h('div'); let cd = null;
-  const round = () => { cd?.stop(); const L = pick('ABCDEFGHIJKLMNOPRSTW'.split('')); const cats = shuffle(D.CATEGORIES).slice(0, 10); const clock = h('div', { class: 'serif num center', style: { fontSize: '40px' } });
+  const round = () => { cd?.stop(); const L = pick('ABCDEFGHIJKLMNOPRSTW'.split('')); const cd2 = fresh('cats', D.CATEGORIES), cats = []; while (cats.length < 10 && cd2.length) cats.push(cd2.pop()); const clock = h('div', { class: 'serif num center', style: { fontSize: '40px' } });
     body.replaceChildren(h('div', { class: 'stack fade-in' }, h('div', { class: 'reveal', style: { minHeight: 'auto', padding: 20 } }, h('div', { class: 'k' }, 'Letter'), h('div', { class: 'w', style: { fontSize: '72px' } }, L)), clock, h('div', { class: 'group plain' }, cats.map((c, i) => h('div', { class: 'rowi' }, h('b', { class: 'dim', style: { width: 20 } }, i + 1), h('div', { class: 't' }, h('b', { style: { fontWeight: 500 } }, c))))), h('button', { class: 'btn accent block', onclick: round }, 'New round')));
     cd = countdown(120, clock, () => toast('Pens down!')); };
   body.append(h('div', { class: 'stack' }, h('p', { class: 'muted', style: { margin: '0 4px' } }, 'Everyone needs paper or their own Notes app.'), h('button', { class: 'btn accent block', onclick: round }, 'Roll the letter')));
@@ -406,8 +406,8 @@ route(/^play\/party\/cats$/, () => {
 
 // ---------- 12–14. Card games ----------
 function cardGame(id, list, kicker, extra, key) {
-  const body = h('div'); const src = () => key ? byDepth(key, list) : filt(list); let deck = shuffle(src());
-  const draw = () => { if (!deck.length) deck = shuffle(src()); const t = deck.pop(); haptic(8);
+  const body = h('div'); const src = () => key ? byDepth(key, list) : filt(list); const mk = () => id + '.' + (key ? depth() : 'all'); let deck = fresh(mk(), src());
+  const draw = () => { if (!deck.length) deck = fresh(mk(), src()); const t = deck.pop(); haptic(8);
     body.replaceChildren(h('div', { class: 'stack fade-in' }, h('button', { class: 'reveal', onclick: draw }, h('div', { class: 'k' }, kicker), h('div', { class: 'w', style: { fontSize: 'clamp(24px,6.5vw,36px)' } }, t), h('div', { class: 'sub' }, 'Tap for next')), extra?.() || null)); };
   draw(); return gpage(id, body, key ? depthCard(() => { deck = shuffle(src()); draw(); }) : null);
 }
@@ -417,7 +417,7 @@ route(/^play\/party\/tod$/, () => {
   const body = h('div');
   // Each kind draws from its own shuffled deck, so nothing repeats until the deck runs out (reset when the level changes).
   const decks = {}; let lvl = '';
-  const next = (kind) => { const k = depth() + S.adult; if (k !== lvl) { lvl = k; decks.Truth = []; decks.Dare = []; } if (!decks[kind].length) decks[kind] = shuffle(kind === 'Truth' ? byDepth('truth', D.TRUTH) : byDepth('dare', D.DARE)); return decks[kind].pop(); };
+  const next = (kind) => { const k = depth() + S.adult; if (k !== lvl) { lvl = k; decks.Truth = []; decks.Dare = []; } if (!decks[kind].length) decks[kind] = fresh('tod.' + kind + '.' + depth(), kind === 'Truth' ? byDepth('truth', D.TRUTH) : byDepth('dare', D.DARE)); return decks[kind].pop(); };
   const show = (kind) => { const t = next(kind); haptic(10); body.replaceChildren(h('div', { class: 'stack fade-in' }, h('div', { class: 'reveal' + (kind === 'Dare' ? ' coral' : '') }, h('div', { class: 'k' }, kind), h('div', { class: 'w', style: { fontSize: 'clamp(22px,6vw,34px)' } }, t)), pickUI())); };
   const pickUI = () => h('div', { class: 'btnrow' }, h('button', { class: 'btn primary', onclick: () => show('Truth') }, 'Truth'), h('button', { class: 'btn accent', onclick: () => show('Dare') }, 'Dare'));
   body.append(h('div', { class: 'stack' }, h('div', { class: 'reveal light' }, h('div', { class: 'k' }, 'Your turn'), h('div', { class: 'w' }, 'Truth or Dare?')), pickUI(), h('p', { class: 'small muted center', style: { margin: '4px 8px 0' } }, 'Anyone can skip anything, no reason needed. Play safe and keep it kind.')));
@@ -425,7 +425,7 @@ route(/^play\/party\/tod$/, () => {
 });
 route(/^play\/party\/hot$/, () => {
   const body = h('div'); let deck = [];
-  const draw = () => { if (!deck.length) deck = shuffle(DEEP.HOTSEAT[depth()]); const t = deck.pop(); haptic(8);
+  const draw = () => { if (!deck.length) deck = fresh('hot.' + depth(), DEEP.HOTSEAT[depth()]); const t = deck.pop(); haptic(8);
     body.replaceChildren(h('div', { class: 'stack fade-in' }, h('button', { class: 'reveal', onclick: draw }, h('div', { class: 'k' }, 'Hot Seat'), h('div', { class: 'w', style: { fontSize: 'clamp(22px,6vw,34px)' } }, t), h('div', { class: 'sub' }, 'Answer, then pass the phone and tap')), h('p', { class: 'center muted small' }, 'Listen, don\'t judge. Anyone can pass.'))); };
   draw();
   return gpage('hot', body, depthCard(() => { deck = []; draw(); }));
@@ -434,8 +434,8 @@ route(/^play\/party\/hot$/, () => {
 // ---------- Punchlines ----------
 route(/^play\/party\/quips$/, () => {
   const body = h('div'); let score = {}, prompts = []; onLeave(stopSay);
-  const start = (P) => { score = Object.fromEntries(P.map((p) => [p, 0])); prompts = shuffle(P2.QUIPS); const order = shuffle(P); let r = 0;
-    const round = () => { if (r >= order.length) return final(); const a = order[r], b = order[(r + 1) % order.length]; const q = prompts[r % prompts.length]; r++; const ans = {};
+  const start = (P) => { score = Object.fromEntries(P.map((p) => [p, 0])); prompts = fresh('quips', P2.QUIPS); const order = shuffle(P); let r = 0;
+    const round = () => { if (r >= order.length) return final(); const a = order[r], b = order[(r + 1) % order.length]; if (!prompts.length) prompts = fresh('quips', P2.QUIPS); const q = prompts.pop(); r++; const ans = {};
       const ask = (who, next) => passReveal(body, who, (() => { const inp = h('textarea', { rows: 2, placeholder: 'Your answer', 'aria-label': 'Your answer', maxlength: 80, style: { marginTop: 12 } }); setTimeout(() => inp.focus(), 50); inp.oninput = () => { ans[who] = inp.value.trim(); }; return h('div', null, h('div', { class: 'w', style: { fontSize: 'clamp(20px,5.5vw,28px)' } }, q), inp); })(), () => { if (!ans[who]) { toast('Write an answer first'); return; } next(); }, { kicker: 'Write something funny' });
       const vote = () => { const sides = shuffle([a, b]); const cards = sides.map((p, i) => h('button', { class: 'reveal light', style: { minHeight: 0, padding: 20 }, onclick: () => win(p) }, h('div', { class: 'k' }, 'Answer ' + (i + 1)), h('div', { class: 'w', style: { fontSize: 'clamp(20px,5.5vw,28px)' } }, ans[p])));
         body.replaceChildren(h('div', { class: 'stack fade-in' }, h('div', { class: 'card center' }, h('div', { class: 'small dim' }, 'Prompt'), h('b', { style: { fontSize: 18 } }, q)), ...cards, h('p', { class: 'small dim center' }, 'Hands up for your favorite, then tap the winner.'), h('button', { class: 'btn block', onclick: () => say(q + '. Answer one: ' + ans[sides[0]] + '. Answer two: ' + ans[sides[1]]) }, icon('vol'), 'Read aloud')));
@@ -468,7 +468,7 @@ const pufGrade = (set, txt) => { const k = pufNorm(txt); if (!k) return null;
 const PUF_PTS = [10, 30, 60], PUF_TIER = ['Common', 'Uncommon', 'Rare'];
 route(/^play\/party\/puffer$/, () => {
   const body = h('div'); let tk = null, raf = 0; const stop = () => { clearTimeout(tk); cancelAnimationFrame(raf); keepAwake(false); }; onLeave(stop);
-  let hearts = S.party.pufHearts || 3, P = [], hp = {}, meter = {}, cur = 0; const usedQ = new Set();
+  let hearts = S.party.pufHearts || 3, P = [], hp = {}, meter = {}, cur = 0;
   const alive = () => P.filter((p) => hp[p] > 0);
   const heartRow = (n, max) => h('span', { class: 'hearts', role: 'img', 'aria-label': n + (n === 1 ? ' heart' : ' hearts') }, Array.from({ length: Math.max(n, max) }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
   const bar = (p) => h('span', { class: 'pufmeter', title: 'Rare meter' }, h('i', { style: { width: Math.min(100, meter[p] || 0) + '%' } }));
@@ -477,7 +477,7 @@ route(/^play\/party\/puffer$/, () => {
   const setup = () => { stop(); playersSetup(body, { min: 2, onStart: (pl) => { P = shuffle(pl); fresh(); cur = 0; round(); }, });
     body.prepend(h('div', { class: 'card stack', style: { marginBottom: 16, padding: 14 } }, h('b', null, 'Hearts each'), seg([[2, '2'], [3, '3'], [4, '4']], hearts, (v) => { hearts = v; S.party.pufHearts = v; save(); }))); };
   const nextAlive = (i) => { for (let k = 1; k <= P.length; k++) { const j = (i + k) % P.length; if (hp[P[j]] > 0) return j; } return i; };
-  const round = () => { const sets = pufSets(); let left = sets.filter((s) => !usedQ.has(s.q)); if (!left.length) { usedQ.clear(); left = sets; } const set = pick(left); usedQ.add(set.q); if (!hp[P[cur]]) cur = nextAlive(cur);
+  const round = () => { const sets = pufSets(); const q0 = freshPick('puffer', sets.map((s) => s.q)); const set = sets.find((s) => s.q === q0); if (!hp[P[cur]]) cur = nextAlive(cur);
     body.replaceChildren(h('div', { class: 'stack fade-in center' }, h('div', { class: 'card' }, h('div', { class: 'small dim' }, 'Next question'), h('div', { class: 'serif', style: { fontSize: '30px', lineHeight: 1.1, margin: '6px 0' } }, set.q), h('div', { class: 'small muted' }, P[cur] + ' starts. Type an answer, the phone checks it, then pass.')), table(),
       h('button', { class: 'btn accent block', onclick: () => play(set) }, 'Start the fuse'), h('button', { class: 'btn ghost block', onclick: round }, 'Different question'))); };
   const play = (set) => { const t0 = Date.now(); let fuseEnd = t0 + 10000 + Math.random() * 20000; const saidKeys = new Set(); let miss = null; keepAwake(true);
@@ -524,7 +524,7 @@ route(/^play\/party\/puffer$/, () => {
 // ---------- Trivia Night ----------
 route(/^play\/party\/trivia$/, () => {
   const body = h('div'); let teams = [], deck = [], nTeams = 2;
-  const setup = () => { live = false; body.replaceChildren(h('div', { class: 'stack fade-in' }, h('b', { style: { margin: '0 4px' } }, 'Teams'), seg([[2, '2'], [3, '3'], [4, '4']], nTeams, (v) => nTeams = v, 'Teams'), h('button', { class: 'btn accent block', onclick: () => { live = true; teams = Array.from({ length: nTeams }, (_, i) => ({ name: 'Team ' + (i + 1), score: 0 })); deck = shuffle(P2.TRIVIA); next(); } }, 'Start'))); };
+  const setup = () => { live = false; body.replaceChildren(h('div', { class: 'stack fade-in' }, h('b', { style: { margin: '0 4px' } }, 'Teams'), seg([[2, '2'], [3, '3'], [4, '4']], nTeams, (v) => nTeams = v, 'Teams'), h('button', { class: 'btn accent block', onclick: () => { live = true; teams = Array.from({ length: nTeams }, (_, i) => ({ name: 'Team ' + (i + 1), score: 0 })); deck = fresh('trivia', P2.TRIVIA); next(); } }, 'Start'))); };
   const next = () => { if (!deck.length) return over(); const [q, a, cat] = deck.pop(); const got = new Set();
     const ans = h('div', { class: 'card center', style: { display: 'none' } }, h('div', { class: 'small dim' }, 'Answer'), h('div', { class: 'serif', style: { fontSize: 28 } }, a));
     const picks = h('div', { class: 'stack', style: { display: 'none' } }, h('p', { class: 'small dim center', style: { margin: 0 } }, 'Tap every team that got it'), h('div', { class: 'row2' }, teams.map((t) => h('button', { class: 'btn', 'aria-pressed': 'false', onclick: (e) => { got.has(t) ? got.delete(t) : got.add(t); e.currentTarget.classList.toggle('primary', got.has(t)); e.currentTarget.setAttribute('aria-pressed', String(got.has(t))); } }, t.name))), h('button', { class: 'btn accent block', onclick: () => { got.forEach((t) => t.score++); got.size ? sfx.ok() : sfx.bad(); teams.some((t) => t.score >= 10) ? over() : next(); } }, 'Next question'));
@@ -539,7 +539,7 @@ route(/^play\/party\/trivia$/, () => {
 route(/^play\/party\/nhie$/, () => {
   const body = h('div'); let deck = [];
   const src = () => depth() === 'light' ? P2.NHIE.light : P2.NHIE[depth()];
-  const draw = () => { if (!deck.length) deck = shuffle(src()); const t = deck.pop(); haptic(8);
+  const draw = () => { if (!deck.length) deck = fresh('nhie.' + depth(), src()); const t = deck.pop(); haptic(8);
     body.replaceChildren(h('div', { class: 'stack fade-in' }, h('button', { class: 'reveal', onclick: draw }, h('div', { class: 'k' }, 'Read it out loud'), h('div', { class: 'w', style: { fontSize: 'clamp(22px,6vw,34px)' } }, t), h('div', { class: 'sub' }, 'Tap for next')), h('p', { class: 'center muted small' }, 'Done it? Put a finger down.'))); };
   draw();
   return gpage('nhie', body, depthCard(() => { deck = []; draw(); }));
@@ -549,7 +549,7 @@ route(/^play\/party\/nhie$/, () => {
 route(/^play\/party\/paranoia$/, () => {
   const body = h('div'); let deck = [];
   const src = () => P2.PARANOIA[depth()];
-  const turn = () => { if (!deck.length) deck = shuffle(src()); const q = deck.pop();
+  const turn = () => { if (!deck.length) deck = fresh('paranoia.' + depth(), src()); const q = deck.pop();
     body.replaceChildren(h('div', { class: 'stack fade-in' }, h('button', { class: 'reveal light', onclick: () => {
       body.replaceChildren(h('div', { class: 'stack fade-in' }, h('div', { class: 'reveal' }, h('div', { class: 'k' }, 'Read silently'), h('div', { class: 'w', style: { fontSize: 'clamp(22px,6vw,32px)' } }, q), h('div', { class: 'sub' }, 'Say only a name out loud')), h('button', { class: 'btn accent block', onclick: () => flip(q) }, 'I said a name. Flip.')));
     } }, h('div', { class: 'k' }, 'Secret question'), h('div', { class: 'w' }, 'Only the reader looks'), h('div', { class: 'muted' }, 'Tap when nobody else can see')))); };
@@ -562,7 +562,7 @@ route(/^play\/party\/paranoia$/, () => {
 // ---------- Two Truths, One Lie ----------
 route(/^play\/party\/twotruths$/, () => {
   const body = h('div'); let deck = [];
-  const draw = () => { if (!deck.length) deck = shuffle(P2.TWO_TRUTHS); const t = deck.pop(); const clock = h('div', { class: 'timer-big' }); let cd = null;
+  const draw = () => { if (!deck.length) deck = fresh('twotruths', P2.TWO_TRUTHS); const t = deck.pop(); const clock = h('div', { class: 'timer-big' }); let cd = null;
     body.replaceChildren(h('div', { class: 'stack fade-in' }, h('div', { class: 'reveal' }, h('div', { class: 'k' }, 'Your topic'), h('div', { class: 'w', style: { fontSize: 'clamp(22px,6vw,34px)' } }, t), h('div', { class: 'sub' }, 'Two true, one made up')), clock, h('div', { class: 'btnrow' }, h('button', { class: 'btn primary', onclick: () => { cd?.stop(); cd = countdown(30, clock, () => toast('Time to vote')); } }, 'Thinking time'), h('button', { class: 'btn', onclick: () => { cd?.stop(); draw(); } }, 'Next person'))));
     clock.textContent = '0:30'; };
   draw();

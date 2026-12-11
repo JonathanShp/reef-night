@@ -1,4 +1,4 @@
-import { h, S, route, shuffle, haptic } from './core.js';
+import { h, S, route, shuffle, haptic, fresh } from './core.js';
 import { gpage, depth, depthCard, playersSetup, RULES } from './play.js';
 import * as A from './data-adult.js';
 
@@ -7,7 +7,7 @@ import * as A from './data-adult.js';
 const on = () => S.adult === true;
 const guard = (fn) => () => { if (!on()) { location.replace('#/home'); return h('div'); } return fn(); };
 // One shuffled deck per level, refilled when it runs out.
-const decks = (src) => { const d = {}; return () => { const k = depth(); if (!d[k]?.length) d[k] = shuffle(src[k] || []); return d[k].pop(); }; };
+const decks = (src, name) => { const d = {}; return () => { const k = depth(); if (!d[k]?.length) d[k] = fresh(name + '.' + k, src[k] || []); return d[k].pop(); }; };
 const big = (t) => h('div', { class: 'w', style: { fontSize: 'clamp(22px,6vw,34px)' } }, t);
 
 Object.assign(RULES, {
@@ -19,7 +19,7 @@ Object.assign(RULES, {
 
 // ---------- Dirty Minds ----------
 route(/^play\/party\/dirtyminds$/, guard(() => {
-  const body = h('div'); const next = decks(A.DIRTY_MINDS);
+  const body = h('div'); const next = decks(A.DIRTY_MINDS, 'dirtyminds');
   const draw = () => { const [clue, ans] = next(); haptic(8);
     const show = () => { haptic(10); body.replaceChildren(h('div', { class: 'stack fade-in' }, h('button', { class: 'reveal', onclick: draw }, h('div', { class: 'k' }, 'The answer'), big(ans), h('div', { class: 'sub' }, clue), h('div', { class: 'sub' }, 'Tap for the next clue')))); };
     body.replaceChildren(h('div', { class: 'stack fade-in' }, h('button', { class: 'reveal', onclick: show }, h('div', { class: 'k' }, 'Dirty Minds'), big(clue), h('div', { class: 'sub' }, 'Tap to see the answer')))); };
@@ -29,7 +29,7 @@ route(/^play\/party\/dirtyminds$/, guard(() => {
 
 // ---------- Date, Marry, Ghost ----------
 route(/^play\/party\/dmg$/, guard(() => {
-  const body = h('div'); const next = decks(A.DMG); let turn = 0;
+  const body = h('div'); const next = decks(A.DMG, 'dmg'); let turn = 0;
   const draw = () => { const P = S.party.players || []; const who = P.length ? P[turn++ % P.length] : null; haptic(8);
     const three = [next(), next(), next()];
     body.replaceChildren(h('div', { class: 'stack fade-in' },
@@ -41,7 +41,7 @@ route(/^play\/party\/dmg$/, guard(() => {
 
 // ---------- Spin the Bottle ----------
 route(/^play\/party\/spin$/, guard(() => {
-  const body = h('div'); const next = decks(A.SPIN); let players = [], timer;
+  const body = h('div'); const next = decks(A.SPIN, 'spin'); let players = [], timer;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fill = (t, a, b) => t.replaceAll('{a}', a).replaceAll('{b}', b);
   const result = (a, b) => { haptic(20); body.replaceChildren(h('div', { class: 'stack fade-in' },
@@ -57,7 +57,7 @@ route(/^play\/party\/spin$/, guard(() => {
 
 // ---------- Hot Takes After Dark ----------
 route(/^play\/party\/hottakes$/, guard(() => {
-  const body = h('div'); const next = decks(A.HOT_TAKES);
+  const body = h('div'); const next = decks(A.HOT_TAKES, 'hottakes');
   const draw = () => { haptic(8); body.replaceChildren(h('div', { class: 'stack fade-in' },
     h('button', { class: 'reveal', onclick: draw }, h('div', { class: 'k' }, 'Hot take'), big(next()), h('div', { class: 'sub' }, 'Thumbs up or down on three. Outnumbered side explains.'), h('div', { class: 'sub' }, 'Tap for the next one')))); };
   draw();

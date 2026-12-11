@@ -115,7 +115,38 @@ export const save = () => { clearTimeout(saveT); saveT = setTimeout(() => {
   catch (e) { warnOnce(isQuota(e) ? 'Storage is full' : 'This browser is not saving data, private mode?'); }
 }, 150); };
 // Reset everything: drop pending saves so nothing is written back before the reload.
-export const wipe = () => { wiped = true; clearTimeout(saveT); try { localStorage.removeItem(KEY); } catch { } };
+export const wipe = () => { wiped = true; clearTimeout(saveT); clearTimeout(memT); try { localStorage.removeItem(KEY); localStorage.removeItem(MEM_KEY); } catch { } };
+
+// ---------- card memory ----------
+// Every card shown is remembered on this phone, across nights, so nothing repeats until a deck has been
+// played through. When a deck runs out it starts over, but the most recent fifth of it stays out a while
+// longer, so the cards you just saw never come straight back. Cards are stored as short text hashes per deck.
+const MEM_KEY = KEY + '.cards';
+let MEM = {}, memT;
+try { const m = JSON.parse(localStorage.getItem(MEM_KEY) || '{}'); if (m && typeof m === 'object' && !Array.isArray(m)) MEM = m; } catch { }
+const cardId = (x) => { const t = String(Array.isArray(x) ? x[0] : x).toLowerCase(); let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c; } return (a >>> 0).toString(36) + (b >>> 0).toString(36).slice(0, 3); };
+const memSave = () => { clearTimeout(memT); memT = setTimeout(() => { if (wiped || !storageOK) return; try { localStorage.setItem(MEM_KEY, JSON.stringify(MEM)); } catch { } }, 400); };
+// Remember that `card` from deck `key` was shown.
+export function seen(key, card) { if (card == null) return; const l = Array.isArray(MEM[key]) ? MEM[key] : (MEM[key] = []); const id = cardId(card); if (!l.includes(id)) l.push(id); memSave(); }
+// A shuffled deck of the cards in `list` not seen yet. Each card taken with pop() is remembered.
+export function fresh(key, list) {
+  const ids = new Set(Array.isArray(MEM[key]) ? MEM[key] : []);
+  let left = list.filter((x) => !ids.has(cardId(x)));
+  if (!left.length && list.length) {
+    // Played through: start over, keeping the latest fifth (only ids still in this deck) out for now.
+    const inDeck = new Set(list.map(cardId)); const keep = Math.floor(list.length / 5);
+    MEM[key] = (MEM[key] || []).filter((id) => inDeck.has(id)).slice(-keep); memSave();
+    const recent = new Set(MEM[key]); left = list.filter((x) => !recent.has(cardId(x)));
+    if (!left.length) left = list;
+  }
+  const d = shuffle(left);
+  d.pop = function () { const x = Array.prototype.pop.call(this); seen(key, x); return x; };
+  return d;
+}
+// One card from `list` that has not been seen yet, remembered.
+export const freshPick = (key, list) => fresh(key, list).pop();
+export const cardsSeen = () => Object.values(MEM).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0);
+export const forgetCards = () => { MEM = {}; clearTimeout(memT); try { localStorage.removeItem(MEM_KEY); } catch { } };
 
 // ---------- friend groups ----------
 // A group is a saved list of names. Every game reads S.party.players, which always points at the active group's list,

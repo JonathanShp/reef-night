@@ -1,5 +1,5 @@
 // Board games: hub, shared 3D dice, Word Race (Alias-style), rule guides and a scorekeeper.
-import { h, icon, inkOn, S, save, route, page, sec, group, row, seg, sheet, toast, pick, shuffle, rand, haptic, beep, keepAwake, onLeave, fmtTime, confirmSheet , sfx, timeUp } from './core.js';
+import { h, icon, inkOn, S, save, route, page, sec, group, row, seg, sheet, toast, pick, shuffle, fresh, rand, haptic, beep, keepAwake, onLeave, fmtTime, confirmSheet , sfx, timeUp } from './core.js';
 import { howTo, firstTime } from './howto.js';
 import './bg-opoly.js';
 import './bg-isle.js';
@@ -55,14 +55,14 @@ route(/^play\/board\/race$/, () => {
     h('b', null, 'Teams'), seg([[2, '2'], [3, '3'], [4, '4']], nT, (v) => { nT = v; st.raceTeams = v; save(); }, 'Teams'),
     h('b', null, 'Board length'), seg([[20, 'Short'], [30, 'Normal'], [45, 'Long']], goal, (v) => { goal = v; st.raceGoal = v; save(); }, 'Board length'),
     h('b', null, 'Seconds per turn'), seg([[45, '45'], [60, '60'], [90, '90']], secs, (v) => { secs = v; st.raceSecs = v; save(); }, 'Seconds per turn'),
-    h('button', { class: 'btn accent block', onclick: () => { live = true; T = Array.from({ length: nT }, (_, i) => ({ name: ['Blue', 'Coral', 'Green', 'Purple'][i] + ' team', c: TEAMC[i], pos: 0 })); turn = 0; deck = shuffle(WORDS()); ready(); } }, 'Start'))); };
+    h('button', { class: 'btn accent block', onclick: () => { live = true; T = Array.from({ length: nT }, (_, i) => ({ name: ['Blue', 'Coral', 'Green', 'Purple'][i] + ' team', c: TEAMC[i], pos: 0 })); turn = 0; deck = fresh('race', WORDS()); ready(); } }, 'Start'))); };
   const ready = () => { const t = T[turn % T.length]; body.replaceChildren(h('div', { class: 'stack fade-in' }, track(),
     h('div', { class: 'reveal light', style: { minHeight: 'auto', padding: 24 } }, h('div', { class: 'k' }, 'Up next'), h('div', { class: 'w teamname' }, h('i', { style: { background: t.c }, 'aria-hidden': 'true' }), t.name), h('div', { class: 'muted' }, 'Pick an explainer. Your team guesses.')),
     h('button', { class: 'btn accent block', onclick: play }, 'Start ' + secs + 's turn'),
     h('button', { class: 'btn ghost block', onclick: async () => { if (await confirmSheet('Restart the race?', 'Every team goes back to the start.', 'Restart', false)) setup(); } }, 'Restart race'))); };
   const play = () => {
     const t = T[turn % T.length]; let pts = 0, ended = false; const clock = h('span', { class: 'num' }); const wordEl = h('div', { class: 'w' }); const sc = h('b', null, '0');
-    const next = () => { if (!deck.length) deck = shuffle(WORDS()); wordEl.textContent = deck.pop(); };
+    const next = () => { if (!deck.length) deck = fresh('race', WORDS()); wordEl.textContent = deck.pop(); };
     const act = (d) => { if (ended) return; pts += d; t.pos = Math.max(0, t.pos + d); sc.textContent = (pts > 0 ? '+' : '') + pts; haptic(d > 0 ? 15 : [20, 30, 20]); if (d < 0) beep(220, .15); next(); if (t.pos >= goal) finishTurn(); };
     next(); keepAwake(true);
     body.replaceChildren(h('div', { class: 'stack fade-in' }, h('div', { class: 'flex', style: { justifyContent: 'space-between' } }, h('b', { style: { color: '#fff' } }, t.name, ' · ', sc), h('span', { class: 'serif', style: { fontSize: '30px', color: '#fff' } }, clock)),

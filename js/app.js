@@ -1,5 +1,5 @@
 import { sfx, say, enVoices } from './core.js';
-import { h, icon, S, save, wipe, route, render, page, row, group, sec, sheet, toast, go, confirmSheet, activeGroup, useGroup, newGroup, deleteGroup, switchRow, nameInput, nameChip } from './core.js';
+import { h, icon, S, save, wipe, cardsSeen, forgetCards, route, render, page, row, group, sec, sheet, toast, go, confirmSheet, activeGroup, useGroup, newGroup, deleteGroup, switchRow, nameInput, nameChip } from './core.js';
 import './play.js';
 import './adult.js';
 import './legal.js';
@@ -62,6 +62,9 @@ route(/^settings$/, () => page({ title: 'Settings', back: 'home' },
       S.adult = v; save(); toast(v ? '18+ mode on' : '18+ mode off');
     }),
     h('p', { class: 'small muted', style: { margin: 0 } }, 'Off by default. When off, every game uses prompts that work for any group, family included.')),
+  sec('Cards'),
+  (() => { const note = h('p', { class: 'small muted', style: { margin: 0 } }); const draw = () => { note.textContent = 'Reef Night remembers every card you have seen on this phone, ' + cardsSeen().toLocaleString() + ' so far, and saves them for last until a deck has been played through.'; }; draw();
+    return h('div', { class: 'card stack' }, note, h('button', { class: 'btn block', onclick: async () => { if (await confirmSheet('Forget seen cards?', 'Every card can come up again, including ones you just played.', 'Forget', false)) { forgetCards(); draw(); toast('Seen cards forgotten'); } } }, 'Forget seen cards')); })(),
   sec('Friend groups'),
   group(row({ icon: 'users', tone: 'b', title: activeGroup()?.name || 'No group yet', sub: activeGroup() ? activeGroup().players.length + ' players' : 'Type your group once, every game uses the names', onclick: () => groupsSheet() })),
   sec('Sound'),
