@@ -11,6 +11,21 @@ const ic = (n, cls = '') => h('div', { class: cls, style: { width: '72px', heigh
 const tag = (t, bg = '#fff') => h('span', { style: { background: bg, color: inkOn(bg), padding: '6px 12px', borderRadius: '99px', fontWeight: 900, fontSize: '14px' } }, t);
 
 export const DEMOS = {
+  rewind: [
+    [() => bub('spaghetti'), 'Say the secret word', 'Record it. The phone plays it backwards.'],
+    [() => bub('ittehgaps'), 'Copy the backwards sound', 'Your friend hears only that and records a copy.'],
+    [() => bub('spa…getty?'), 'Flip it and guess', 'The phone flips their copy. Guess it and you both score.'],
+  ],
+  sing: [
+    [() => big('rain'), 'One word', 'Sing a line from any song with it in.'],
+    [() => big('10'), 'Ten seconds', 'Sang it? One point.'],
+    [() => avs(['A', 'B', 'C', 'D'], [1, 2, 3]), 'Missed? Steal it', 'First one else to sing it takes the point.'],
+  ],
+  giveaway: [
+    [() => ph('YOU\'RE ALWAYS LATE', { fontSize: '14px' }), 'One trait', 'Prove it without saying it.'],
+    [() => bub('my alarm has a snooze for my snooze'), 'Go around the room', 'Everyone gives one answer out loud.'],
+    [() => avs(['A', 'B', 'C', 'D'], 2), 'Reader picks the best', 'One point. Next person reads.'],
+  ],
   hotmic: [
     [() => avs(['A', 'B', 'C', 'D'], 0), 'One speaker at a time', 'Pass the phone. Tap to see your round.'],
     [() => h('div', { class: 'row' }, tag('One Minute'), tag('Expert', '#FF5A3C'), tag('Pitch', '#14130F'), tag('Twist', '#266BFF')), 'A random round', 'Talk nonstop, be an expert, pitch, or survive twists.'],

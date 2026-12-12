@@ -4,6 +4,7 @@ import './friends.js';
 import './play.js';
 import './adult.js';
 import './hotmic.js';
+import './viral.js';
 import './legal.js';
 import './boardgames.js';
 import './home.js';

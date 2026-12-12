@@ -99,6 +99,7 @@ try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KE
   if (!['light', 'closer', 'deep'].includes(S.party.depth)) delete S.party.depth;
   if (!['app', 'person'].includes(S.party.mafiaMode)) delete S.party.mafiaMode;
   if (![1, 2, 3].includes(S.party.hmTurns)) delete S.party.hmTurns; if (typeof S.party.hmRec !== 'boolean') delete S.party.hmRec;
+  for (const [k, ok] of [['rwTurns', [1, 2, 3]], ['gaTurns', [1, 2, 3]], ['singTurns', [3, 5, 8]], ['singLevel', ['easy', 'mixed', 'hard']]]) if (!ok.includes(S.party[k])) delete S.party[k];
   const ids = new Set();
   S.groups = arr(S.groups).filter((g) => g && typeof g === 'object' && (typeof g.id === 'string' || typeof g.id === 'number') && !ids.has(String(g.id)) && ids.add(String(g.id)))
     .map((g) => ({ ...g, id: String(g.id), name: typeof g.name === 'string' && g.name.trim() ? g.name.trim() : 'My group', players: names(g.players) }));
