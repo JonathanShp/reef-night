@@ -57,6 +57,7 @@ export const GCOL = { coral: '#FF5A3C', blue: '#266BFF', teal: '#0FB5BA', pink: 
 export const gcVars = (color) => { const ink = inkOn(color); return { '--gc': color, '--gc-ink': ink, '--gc-ink2': ink === '#fff' ? '#fff' : 'rgba(20,19,15,.85)' }; };
 // true once a game has started and leaving would lose names or scores; the Back button then asks first.
 let live = false;
+export const setLive = (v) => { live = v; };
 export const leaveGuard = async () => !live || (await confirmSheet('Leave the game?', 'Scores and names for this game are lost.', 'Leave'));
 export const gpage = (id, body, extra) => {
   const g = REG.find((x) => x.id === id); const color = GCOL[g.color] || '#14130F';

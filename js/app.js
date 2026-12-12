@@ -2,6 +2,7 @@ import { sfx, say, enVoices } from './core.js';
 import { h, icon, S, save, wipe, cardsSeen, forgetCards, route, render, page, row, group, sec, sheet, toast, go, confirmSheet, activeGroup, useGroup, newGroup, deleteGroup, switchRow, nameInput, nameChip } from './core.js';
 import './play.js';
 import './adult.js';
+import './hotmic.js';
 import './legal.js';
 import './boardgames.js';
 import './home.js';

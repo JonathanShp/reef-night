@@ -11,6 +11,12 @@ const ic = (n, cls = '') => h('div', { class: cls, style: { width: '72px', heigh
 const tag = (t, bg = '#fff') => h('span', { style: { background: bg, color: inkOn(bg), padding: '6px 12px', borderRadius: '99px', fontWeight: 900, fontSize: '14px' } }, t);
 
 export const DEMOS = {
+  hotmic: [
+    [() => avs(['A', 'B', 'C', 'D'], 0), 'One speaker at a time', 'Pass the phone. Tap to see your round.'],
+    [() => h('div', { class: 'row' }, tag('One Minute'), tag('Expert', '#FF5A3C'), tag('Pitch', '#14130F'), tag('Twist', '#266BFF')), 'A random round', 'Talk nonstop, be an expert, pitch, or survive twists.'],
+    [() => big('60'), 'Beat the clock', 'Twists pop up mid-speech. Work them in.'],
+    [() => big('14'), 'Fingers up', 'Everyone else shows 1 to 5. Most points wins.'],
+  ],
   quips: [
     [() => avs(['A', 'B', 'C', 'D'], [0, 1]), 'Two players, one prompt', 'Each types an answer in secret.'],
     [() => bub('a ship called Floaty', 'the SS Maybe'), 'Read them out', 'The phone reads both answers aloud.'],
