@@ -1,5 +1,6 @@
 import { sfx, say, enVoices } from './core.js';
-import { h, icon, S, save, wipe, cardsSeen, forgetCards, route, render, page, row, group, sec, sheet, toast, go, confirmSheet, activeGroup, useGroup, newGroup, deleteGroup, switchRow, nameInput, nameChip } from './core.js';
+import { h, icon, S, mode, seg, save, wipe, cardsSeen, forgetCards, route, render, page, row, group, sec, sheet, toast, go, confirmSheet, activeGroup, useGroup, newGroup, deleteGroup, switchRow, nameInput, nameChip } from './core.js';
+import './friends.js';
 import './play.js';
 import './adult.js';
 import './hotmic.js';
@@ -58,11 +59,15 @@ const installed = () => matchMedia('(display-mode: standalone)').matches || navi
 route(/^settings$/, () => page({ title: 'Settings', back: 'home' },
   sec('Content'),
   h('div', { class: 'card stack' },
-    switchRow('18+ mode', S.adult === true, async (v) => {
-      if (v && !(await confirmSheet('Turn on 18+?', 'Adds flirty and dirty prompts to every game, a spicier side to Light, Closer and Deep, and four 18+ games. Only turn this on when everyone playing is 18 or older. If you drink, drink responsibly and only if you are of legal drinking age. Nothing in the app asks you to drink.', 'Turn on', false))) return false;
-      S.adult = v; save(); toast(v ? '18+ mode on' : '18+ mode off');
-    }),
-    h('p', { class: 'small muted', style: { margin: 0 } }, 'Off by default. When off, every game uses prompts that work for any group, family included.')),
+    (() => {
+      const NOTE = { family: 'Clean and warm. Works for any group, kids and grandparents included.', friends: 'Adds funny cards to every game: roasts, dumb dares, embarrassing stories. Still clean: no hookups, no drinking.', adult: 'Adds the Friends cards plus flirty and dirty ones, and four 18+ games. Only when everyone playing is 18 or older.' };
+      const note = h('p', { class: 'small muted', style: { margin: 0 } }, NOTE[mode()]);
+      const pick = async (v) => {
+        if (v === 'adult' && S.adult !== true && !(await confirmSheet('Turn on 18+?', 'Adds flirty and dirty prompts to every game, a spicier side to Light, Closer and Deep, and four 18+ games. Only turn this on when everyone playing is 18 or older. If you drink, drink responsibly and only if you are of legal drinking age. Nothing in the app asks you to drink.', 'Turn on', false))) return render();
+        S.adult = v === 'adult'; S.friends = v !== 'family'; save(); note.textContent = NOTE[v]; toast({ family: 'Family mode', friends: 'Friends mode', adult: '18+ mode on' }[v]);
+      };
+      return h('div', { class: 'stack' }, h('b', null, 'Cards for'), seg([['family', 'Family'], ['friends', 'Friends'], ['adult', '18+']], mode(), pick, 'Cards for'), note);
+    })()),
   sec('Cards'),
   (() => { const note = h('p', { class: 'small muted', style: { margin: 0 } }); const draw = () => { note.textContent = 'Reef Night remembers every card you have seen on this phone, ' + cardsSeen().toLocaleString() + ' so far, and saves them for last until a deck has been played through.'; }; draw();
     return h('div', { class: 'card stack' }, note, h('button', { class: 'btn block', onclick: async () => { if (await confirmSheet('Forget seen cards?', 'Every card can come up again, including ones you just played.', 'Forget', false)) { forgetCards(); draw(); toast('Seen cards forgotten'); } } }, 'Forget seen cards')); })(),

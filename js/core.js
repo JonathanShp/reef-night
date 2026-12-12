@@ -104,9 +104,14 @@ try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(KE
     .map((g) => ({ ...g, id: String(g.id), name: typeof g.name === 'string' && g.name.trim() ? g.name.trim() : 'My group', players: names(g.players) }));
   S.group = typeof S.group === 'string' || typeof S.group === 'number' ? String(S.group) : null;
   S.favs = arr(S.favs).filter((x) => typeof x === 'string'); S.recent = arr(S.recent).filter((x) => typeof x === 'string');
-  S.adult = S.adult === true; S.sound = S.sound !== false; S.voice = typeof S.voice === 'string' ? S.voice : '';
+  S.adult = S.adult === true; S.friends = S.friends === true; S.sound = S.sound !== false; S.voice = typeof S.voice === 'string' ? S.voice : '';
   S.seen = obj(S.seen); S.bg = obj(S.bg); delete S.homeV;
 })();
+// Content mode, set in Settings: Family (default) shows unmarked cards, Friends adds "~" cards (funny,
+// roast-y, still clean), 18+ adds "~" and "!" cards.
+export const mode = () => S.adult === true ? 'adult' : S.friends === true ? 'friends' : 'family';
+export const okCard = (s) => { const c = String(s)[0]; return c === '!' ? S.adult === true : c === '~' ? S.adult === true || S.friends === true : true; };
+export const unmark = (s) => String(s).replace(/^[!~]/, '');
 let saveT, wiped = false, warned = false;
 const warnOnce = (msg) => { if (!warned) { warned = true; toast(msg); } };
 export const save = () => { clearTimeout(saveT); saveT = setTimeout(() => {

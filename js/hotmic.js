@@ -1,11 +1,11 @@
-import { h, S, save, route, seg, shuffle, haptic, beep, keepAwake, onLeave, timeUp, sfx, fresh } from './core.js';
+import { h, S, save, okCard, unmark, route, seg, shuffle, haptic, beep, keepAwake, onLeave, timeUp, sfx, fresh } from './core.js';
 import { gpage, playersSetup, RULES, setLive } from './play.js';
 import * as HM from './data-hotmic.js';
 
 // Hot Mic: a speaking party game. Each turn deals the speaker a random kind of round; the room scores with fingers.
 // Formats borrow from known speaking games (BBC Radio 4's Just a Minute, improv "expert" scenes, PowerPoint Karaoke,
 // Snake Oil style pitching), with our own name, rules and prompts.
-const f = (a) => a.filter((x) => S.adult === true || !x.startsWith('!')).map((x) => x.replace(/^!/, ''));
+const f = (a) => a.filter(okCard).map(unmark);
 const deck = {}; const take = (k) => { if (!deck[k]?.length) deck[k] = fresh('hotmic.' + k, f(HM[k])); return deck[k].pop(); };
 
 const KINDS = {
@@ -34,7 +34,7 @@ route(/^play\/party\/hotmic$/, () => {
   const setup = () => { setLive(false); playersSetup(body, { min: 3, onStart: start }); body.prepend(settings()); };
 
   async function start(players) {
-    P = players; score = Object.fromEntries(P.map((p) => [p, 0])); at = 0; clips = [];
+    for (const k in deck) delete deck[k]; P = players; score = Object.fromEntries(P.map((p) => [p, 0])); at = 0; clips = [];
     queue = Array.from({ length: turns }, () => shuffle(P)).flat();
     if (rec && !stream) { try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { rec = false; } }
     next();

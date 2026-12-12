@@ -1,5 +1,5 @@
 // Board games: hub, shared 3D dice, Word Race (Alias-style), rule guides and a scorekeeper.
-import { h, icon, inkOn, S, save, route, page, sec, group, row, seg, sheet, toast, pick, shuffle, fresh, rand, haptic, beep, keepAwake, onLeave, fmtTime, confirmSheet , sfx, timeUp } from './core.js';
+import { h, icon, inkOn, S, okCard, unmark, save, route, page, sec, group, row, seg, sheet, toast, pick, shuffle, fresh, rand, haptic, beep, keepAwake, onLeave, fmtTime, confirmSheet , sfx, timeUp } from './core.js';
 import { howTo, firstTime } from './howto.js';
 import './bg-opoly.js';
 import './bg-isle.js';
@@ -43,7 +43,7 @@ export function bpage(id, rules, body, { right, extra, guard } = {}) {
 
 // ---------- Word Race (Alias-style) ----------
 // Word Race words live in data-party.js (RACE_WORDS); "!" items are 18+ only.
-const WORDS = () => RACE_WORDS.filter((w) => S.adult === true || !w.startsWith('!')).map((w) => w.replace(/^!/, ''));
+const WORDS = () => RACE_WORDS.filter(okCard).map(unmark);
 const RACE_RULES = 'Split into 2–4 teams. On your turn, one player explains words to their own team for 60 seconds.\n\nYou can say anything EXCEPT the word itself or part of it (for "Sunburn" you can\'t say sun or burn). No "rhymes with", no other languages, no spelling.\n\nGot it = +1 step on the board. Skip = −1 step.\n\nWhen time runs out, the last word is open to EVERY team: whoever shouts it first gets the step.\n\nFirst team to reach the finish wins.';
 const TEAMC = ['#266BFF', '#FF5A3C', '#1FCB6E', '#8251FF'];
 route(/^play\/board\/race$/, () => {

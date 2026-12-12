@@ -1,4 +1,4 @@
-import { h, icon, inkOn, S, save, fresh, freshPick, seen, route, page, row, group, ftile, sec, seg, sheet, toast, go, pick, shuffle, rand, fmtTime, haptic, beep, keepAwake, onLeave, confirmSheet, $ , sfx, say, stopSay, activeGroup, newGroup, nameInput, nameChip, timeUp } from './core.js';
+import { h, icon, inkOn, S, mode, okCard, unmark, save, fresh, freshPick, seen, route, page, row, group, ftile, sec, seg, sheet, toast, go, pick, shuffle, rand, fmtTime, haptic, beep, keepAwake, onLeave, confirmSheet, $ , sfx, say, stopSay, activeGroup, newGroup, nameInput, nameChip, timeUp } from './core.js';
 import * as RAW_D from './data-party.js';
 import { howTo, firstTime } from './howto.js';
 import * as RAW_TALK from './data-talk.js';
@@ -10,12 +10,13 @@ export const depth = () => S.party.depth || 'light';
 const byDepth = (key, light) => depth() === 'light' ? light : DEEP.DEPTH[key][depth()];
 // With 18+ on, each level gets its own 18+ intensity, so the note says what to expect.
 const ADULT_NOTE = { light: '18+: crushes, dating apps, the ick. Mixed in with the regular cards.', closer: '18+: hookups, body counts, bad decisions. Anyone can pass.', deep: '18+: the honest late-night stuff. Anyone can pass.' };
-const levelNote = (v) => (S.adult === true ? ADULT_NOTE : DEPTH_NOTE)[v];
+const FRIENDS_NOTE = { light: 'Friends: roasts, dumb dares and embarrassing stories, mixed in.', closer: 'Friends: more exposing, still clean. Anyone can pass.', deep: 'Friends: the most exposing ones. Anyone can pass.' };
+const levelNote = (v) => ({ adult: ADULT_NOTE, friends: FRIENDS_NOTE, family: DEPTH_NOTE }[mode()])[v];
 export const depthCard = (redraw) => { const note = h('p', { class: 'small muted', style: { margin: '8px 4px 0' } }, levelNote(depth())); return h('div', { class: 'card', style: { padding: 14 } }, seg(DEPTHS, depth(), (v) => { S.party.depth = v; save(); note.textContent = levelNote(v); redraw?.(); }, 'Depth'), note); };
 
-// Items starting with "!" are 18+ and only show when the 18+ switch in Settings is on.
+// Items starting with "!" are 18+, "~" are Friends mode (see mode() in core.js).
 export const adult = () => S.adult === true;
-const filt = (arr) => arr.filter((s) => adult() || !String(Array.isArray(s) ? s[0] : s).startsWith('!')).map((s) => Array.isArray(s) ? s.map((x) => String(x).replace(/^!/, '')) : s.replace(/^!/, ''));
+const filt = (arr) => arr.filter((s) => okCard(Array.isArray(s) ? s[0] : s)).map((s) => Array.isArray(s) ? s.map(unmark) : unmark(s));
 // Every deck the games read goes through view(): arrays are filtered with filt(), objects of arrays
 // (IMPOSTER, HEADSUP, NHIE, DEPTH...) are filtered per key and keys left empty are dropped. Read live, so
 // flipping the switch in Settings applies on the next card.
@@ -418,7 +419,7 @@ route(/^play\/party\/tod$/, () => {
   const body = h('div');
   // Each kind draws from its own shuffled deck, so nothing repeats until the deck runs out (reset when the level changes).
   const decks = {}; let lvl = '';
-  const next = (kind) => { const k = depth() + S.adult; if (k !== lvl) { lvl = k; decks.Truth = []; decks.Dare = []; } if (!decks[kind].length) decks[kind] = fresh('tod.' + kind + '.' + depth(), kind === 'Truth' ? byDepth('truth', D.TRUTH) : byDepth('dare', D.DARE)); return decks[kind].pop(); };
+  const next = (kind) => { const k = depth() + mode(); if (k !== lvl) { lvl = k; decks.Truth = []; decks.Dare = []; } if (!decks[kind].length) decks[kind] = fresh('tod.' + kind + '.' + depth(), kind === 'Truth' ? byDepth('truth', D.TRUTH) : byDepth('dare', D.DARE)); return decks[kind].pop(); };
   const show = (kind) => { const t = next(kind); haptic(10); body.replaceChildren(h('div', { class: 'stack fade-in' }, h('div', { class: 'reveal' + (kind === 'Dare' ? ' coral' : '') }, h('div', { class: 'k' }, kind), h('div', { class: 'w', style: { fontSize: 'clamp(22px,6vw,34px)' } }, t)), pickUI())); };
   const pickUI = () => h('div', { class: 'btnrow' }, h('button', { class: 'btn primary', onclick: () => show('Truth') }, 'Truth'), h('button', { class: 'btn accent', onclick: () => show('Dare') }, 'Dare'));
   body.append(h('div', { class: 'stack' }, h('div', { class: 'reveal light' }, h('div', { class: 'k' }, 'Your turn'), h('div', { class: 'w' }, 'Truth or Dare?')), pickUI(), h('p', { class: 'small muted center', style: { margin: '4px 8px 0' } }, 'Anyone can skip anything, no reason needed. Play safe and keep it kind.')));
